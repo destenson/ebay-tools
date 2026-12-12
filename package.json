@@ -1,0 +1,6 @@
+{
+  "name": "ebay-tools",
+  "private": true,
+  "scripts": { "test": "node screener/test/screener.test.js && node screener/test/ui.test.js" },
+  "devDependencies": { "jsdom": "^25.0.0" }
+}
