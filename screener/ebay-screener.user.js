@@ -4,14 +4,17 @@
 // @homepageURL  https://github.com/destenson/ebay-tools
 // @updateURL    https://raw.githubusercontent.com/destenson/ebay-tools/main/screener/ebay-screener.user.js
 // @downloadURL  https://raw.githubusercontent.com/destenson/ebay-tools/main/screener/ebay-screener.user.js
-// @version      0.1.0
+// @version      0.1.1
 // @description  Hide eBay search results you don't want: weak sellers, unwanted conditions, junk keywords, far-away locations, and listings over your price.
-// @match        https://www.ebay.com/sch/*
-// @match        https://www.ebay.com/b/*
-// @match        https://www.ebay.co.uk/sch/*
-// @match        https://www.ebay.ca/sch/*
-// @match        https://www.ebay.com.au/sch/*
-// @match        https://www.ebay.de/sch/*
+// @match        https://*.ebay.com/*
+// @match        https://*.ebay.co.uk/*
+// @match        https://*.ebay.ca/*
+// @match        https://*.ebay.com.au/*
+// @match        https://*.ebay.de/*
+// @match        https://*.ebay.fr/*
+// @match        https://*.ebay.it/*
+// @match        https://*.ebay.es/*
+// @noframes
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @run-at       document-idle
@@ -242,7 +245,10 @@
   fab.addEventListener('click', togglePanel);
 
   function cards() {
-    return [...document.querySelectorAll('li.s-card, li.s-item')].filter((li) => li.querySelector('a[href*="/itm/"]'));
+    // Any result card (list or grid view) that links to an item, skipping cards nested inside another card.
+    return [...document.querySelectorAll('.s-card, .s-item')].filter(
+      (el) => el.querySelector('a[href*="/itm/"]') && !el.parentElement.closest('.s-card, .s-item')
+    );
   }
 
   function clearMarks(card) {
@@ -274,6 +280,16 @@
   }
 
   function run() {
+    try {
+      runInner();
+    } catch (e) {
+      console.error('[eBay Screener]', e);
+      fab.textContent = 'Screener error: ' + e.message;
+      fab.style.background = '#c0392b';
+    }
+  }
+
+  function runInner() {
     let hidden = 0;
     let total = 0;
     const kept = [];
@@ -306,7 +322,9 @@
     }
     for (const card of cards()) if (card._ebsTags && card._ebsTags.length) addTags(card, card._ebsTags);
 
-    fab.textContent = settings.enabled ? `Screener: ${hidden}/${total} hidden` : 'Screener: off';
+    if (!settings.enabled) fab.textContent = 'Screener: off';
+    else if (!total) fab.textContent = 'Screener: no results on this page';
+    else fab.textContent = `Screener: ${hidden}/${total} hidden`;
   }
 
   // ---------- Settings panel ----------
@@ -394,10 +412,11 @@
 
   // ---------- Go ----------
 
+  console.info('[eBay Screener] v' + (typeof GM_info !== 'undefined' ? GM_info.script.version : '?') + ' running on', location.href);
   run();
   // eBay loads and swaps results dynamically; rescreen when the list changes.
   let pending = null;
-  const results = document.querySelector('ul.srp-results, .srp-river-results') || document.body;
+  const results = document.body;
   new MutationObserver((muts) => {
     if (muts.every((m) => [...m.addedNodes].every((n) => n.nodeType !== 1 || n.classList.contains('ebs-tags')))) return;
     clearTimeout(pending);

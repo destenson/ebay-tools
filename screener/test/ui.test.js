@@ -24,3 +24,9 @@ assert.strictEqual(doc.querySelectorAll('.ebs-reason').length, 2);
 doc.querySelector('li .ebs-block').click();
 assert.match(doc.getElementById('ebs-fab').textContent, /3\/3 hidden/);
 console.log('ui test passed');
+
+// The button also appears on pages with no results, so it's clear the script is running.
+const home = new JSDOM('<body><div>eBay home</div></body>', { url: 'https://www.ebay.com/', runScripts: 'outside-only' });
+home.window.eval(src);
+assert.match(home.window.document.getElementById('ebs-fab').textContent, /no results on this page/);
+console.log('homepage test passed');
